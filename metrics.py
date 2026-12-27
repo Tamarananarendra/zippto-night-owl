@@ -4,6 +4,8 @@ app.py only draws charts using these functions, so the maths can be tested alone
 """
 import json
 import os
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -21,8 +23,15 @@ HOUR_BANDS = {  # hour -> band label
 BAND_ORDER = ["Night 00-04", "Morning 06-10", "Midday 10-17", "Evening 17-22", "Late evening 22-24"]
 
 
+def ensure_clean_data() -> None:
+    """If output/orders_clean.csv is missing (e.g. on a fresh deploy), build it from the raw data."""
+    if not os.path.exists(f"{OUT}/orders_clean.csv"):
+        subprocess.run([sys.executable, "clean.py"], check=True)
+
+
 def load_orders() -> pd.DataFrame:
     """Clean delivered orders + every revenue/cost piece, one row per order."""
+    ensure_clean_data()
     cost = json.load(open(f"{D}/cost_sheet.json"))
     gm, pack = cost["gross_margin_on_goods"], cost["packaging_cost_per_order"]
     store_night = cost["night_store_cost_per_store_per_night_inr"]
