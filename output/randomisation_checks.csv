@@ -1,0 +1,6 @@
+check,p_value,reading,note
+Group sizes vs 50/50 (sample-ratio check),0.3389,OK,"20,902 vs 21,098"
+City mix,0.4925,OK,same share of each city in both groups?
+Customer tenure (days since signup),0.0088,LOOK CLOSER,means 253.6 vs 256.6
+Orders per user BEFORE launch,0.8257,OK,means 3.408 vs 3.414
+Order value BEFORE launch,0.1335,OK,means 575.7 vs 578.5

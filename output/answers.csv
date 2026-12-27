@@ -1,0 +1,36 @@
+q,question,answer,sql
+1,Delivered orders after cleaning (all 16 weeks)," delivered_orders
+           316981",SELECT COUNT(*) AS delivered_orders FROM clean
+2,"Net GMV (GMV - refunds) by city since launch, ranked"," rank      city     net_gmv
+    1 Bengaluru 32123771.74
+    2    Mumbai 29164027.49
+    3  Gurugram 17017372.66
+    4 Hyderabad 16815852.52","SELECT RANK() OVER (ORDER BY SUM(gmv - refund_amount) DESC) AS rank, city, ROUND(SUM(gmv - refund_amount), 2) AS net_gmv FROM clean WHERE since_launch GROUP BY city ORDER BY net_gmv DESC"
+3,Share of orders since launch that are night orders (%)," night_share_pct
+           16.89","SELECT ROUND(100.0 * SUM(CASE WHEN is_night THEN 1 ELSE 0 END) / COUNT(*), 2) AS night_share_pct FROM clean WHERE since_launch"
+4,"Average order value (GMV), night vs day, since launch"," band    aov
+Night 475.08
+  Day 575.30","SELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END AS band, ROUND(AVG(gmv), 2) AS aov FROM clean WHERE since_launch GROUP BY band ORDER BY band DESC"
+5,"On-time % (delivered within promised minutes), night vs day, since launch"," band  on_time_pct
+Night        80.31
+  Day        66.58","SELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END AS band, ROUND(100.0 * AVG(CASE WHEN on_time THEN 1 ELSE 0 END), 2) AS on_time_pct FROM clean WHERE since_launch GROUP BY band ORDER BY band DESC"
+6,"Contribution margin per order, night vs day, since launch (INR)"," band   orders  margin_per_order  net_revenue_per_order  rider_per_order  packaging_per_order  store_cost_per_order
+Night  29343.0            -21.52                 113.71            58.00                  7.0                 70.23
+  Day 144383.0             97.17                 138.99            34.81                  7.0                  0.00","SELECT band, SUM(orders) AS orders, ROUND(SUM(net_revenue - rider_cost - packaging - store_cost) / SUM(orders), 2) AS margin_per_order, ROUND(SUM(net_revenue) / SUM(orders), 2) AS net_revenue_per_order, ROUND(SUM(rider_cost) / SUM(orders), 2) AS rider_per_order, ROUND(SUM(packaging) / SUM(orders), 2) AS packaging_per_order, ROUND(SUM(store_cost) / SUM(orders), 2) AS store_cost_per_order FROM city_band GROUP BY band ORDER BY band DESC"
+7,City with the most negative contribution margin per NIGHT order,"     city  orders  margin_per_night_order
+Hyderabad    5061                  -52.14
+ Gurugram    5239                  -50.65
+   Mumbai    8973                   -9.41
+Bengaluru   10070                   -1.77","SELECT city, orders, ROUND((net_revenue - rider_cost - packaging - store_cost) / orders, 2) AS margin_per_night_order FROM city_band WHERE band = 'Night' ORDER BY margin_per_night_order ASC"
+8,Night repeat rate: % of night customers (since launch) with 2+ night orders," night_customers  repeaters  repeat_rate_pct
+            8968     7687.0            85.72","WITH n AS (SELECT customer_id, COUNT(*) AS k FROM clean WHERE since_launch AND is_night GROUP BY customer_id) SELECT COUNT(*) AS night_customers, SUM(CASE WHEN k >= 2 THEN 1 ELSE 0 END) AS repeaters, ROUND(100.0 * SUM(CASE WHEN k >= 2 THEN 1 ELSE 0 END) / COUNT(*), 2) AS repeat_rate_pct FROM n"
+9,"Refund rate (refunded GMV as % of GMV), night vs day, since launch"," band  refund_rate_pct
+Night             2.72
+  Day             1.81","SELECT CASE WHEN is_night THEN 'Night' ELSE 'Day' END AS band, ROUND(100.0 * SUM(refund_amount) / SUM(gmv), 2) AS refund_rate_pct FROM clean WHERE since_launch GROUP BY band ORDER BY band DESC"
+10,Duplicate order rows removed (counted in clean.py; see data_quality_log.csv)," duplicate_rows_removed
+                   3702",SELECT rows_affected AS duplicate_rows_removed FROM read_csv_auto('output/data_quality_log.csv') WHERE issue LIKE 'Duplicate%'
+11,Raw rows with timestamps in UTC," utc_raw_rows
+       102224",SELECT COUNT(*) AS utc_raw_rows FROM raw WHERE created_at LIKE '%Z'
+12,"Experiment: night orders per assigned user since launch, by group, and % lift","experiment_group  assigned_users  night_orders  night_orders_per_user  lift_vs_control_pct
+         control           20902         13589                 0.6501                 0.00
+   free_delivery           21098         15754                 0.7467                14.85","WITH users AS (SELECT experiment_group, COUNT(*) AS assigned_users FROM exp GROUP BY 1), n AS (SELECT experiment_group, COUNT(*) AS night_orders FROM clean WHERE since_launch AND is_night GROUP BY 1), t AS (SELECT u.experiment_group, u.assigned_users, n.night_orders, 1.0 * n.night_orders / u.assigned_users AS per_user FROM users u JOIN n USING (experiment_group)) SELECT experiment_group, assigned_users, night_orders, ROUND(per_user, 4) AS night_orders_per_user, ROUND(100.0 * (per_user / MIN(per_user) FILTER (WHERE experiment_group = 'control') OVER () - 1), 2) AS lift_vs_control_pct FROM t ORDER BY experiment_group"

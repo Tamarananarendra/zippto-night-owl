@@ -1,0 +1,8 @@
+issue,rows_affected,fix
+"City spelled in non-standard ways (e.g. Bombay, BLR, 'hyderabad ')",102359,mapped to 4 standard city names
+Timestamps stamped in UTC (legacy_pos),102224,converted to IST by adding 5h30m (matters for the midnight window)
+Duplicate order rows removed (all kinds),3702,"kept first copy; 1,133 were identical raw rows, the rest differed only in city spelling / time format"
+"Test orders (customer C_TEST_QA, gmv = 1)",900,removed (counted after duplicates were removed)
+Refunds stored as negative rows with '-R' order ids,10005,linked to original order; refund_amount column added; refund rows then dropped
+Cancelled orders,8661,excluded (analysis is on delivered orders only)
+FINAL clean delivered orders (all 16 weeks),316981,saved to output/orders_clean.csv
